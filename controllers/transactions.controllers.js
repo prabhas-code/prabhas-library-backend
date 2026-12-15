@@ -54,6 +54,7 @@ const borrowBook = async (req, res) => {
         populate: { path: "author", select: "fullname" },
       });
 
+    console.info("[Borrow] Database updates complete; sending notification");
     await sendBorrowedBookEmail({
       to: req.user.email,
       name: req.user.fullname,
@@ -97,6 +98,7 @@ const returnBook = async (req, res) => {
       await book.save();
     }
 
+    console.info("[Return] Database updates complete; sending notification");
     await sendReturnedBookEmail({
       to: req.user.email,
       name: req.user.fullname,
