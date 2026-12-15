@@ -130,8 +130,14 @@ const sendNotification = async (event, createMessage) => {
   try {
     const result = await sendBrevoEmail(createMessage());
     console.info(`[Brevo] ${event} notification accepted`, result);
+    return { accepted: true, status: result.status };
   } catch (error) {
     console.error(`[Brevo] ${event} notification failed:`, error);
+    return {
+      accepted: false,
+      reason:
+        error instanceof Error ? error.message : "Unknown notification error",
+    };
   }
 };
 

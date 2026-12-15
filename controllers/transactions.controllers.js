@@ -55,7 +55,7 @@ const borrowBook = async (req, res) => {
       });
 
     console.info("[Borrow] Database updates complete; sending notification");
-    await sendBorrowedBookEmail({
+    const emailNotification = await sendBorrowedBookEmail({
       to: req.user.email,
       name: req.user.fullname,
       bookTitle: book.name,
@@ -66,6 +66,7 @@ const borrowBook = async (req, res) => {
     res.status(201).json({
       message: "Book borrowed successfully 📚",
       transaction: populated,
+      emailNotification,
     });
   } catch (error) {
     console.error("Error processing borrow:", error);
@@ -99,7 +100,7 @@ const returnBook = async (req, res) => {
     }
 
     console.info("[Return] Database updates complete; sending notification");
-    await sendReturnedBookEmail({
+    const emailNotification = await sendReturnedBookEmail({
       to: req.user.email,
       name: req.user.fullname,
       bookTitle: transaction.book_id.name,
@@ -109,6 +110,7 @@ const returnBook = async (req, res) => {
     res.status(200).json({
       message: "Book returned successfully ✅",
       transaction,
+      emailNotification,
     });
   } catch (error) {
     console.error("Error processing return:", error);
