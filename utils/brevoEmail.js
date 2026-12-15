@@ -99,14 +99,37 @@ const sendBrevoEmail = async ({ to, toName, subject, htmlContent }) => {
     signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
   });
 
-  if (!response.ok) {
-    throw new Error(`Brevo email request failed with HTTP ${response.status}`);
+  const responseText = await response.text();
+  let responseBody;
+  try {
+    responseBody = responseText ? JSON.parse(responseText) : null;
+  } catch {
+    responseBody = null;
   }
+
+  if (!response.ok) {
+    const details = [responseBody?.code, responseBody?.message]
+      .filter(Boolean)
+      .join(": ")
+      .replace(
+        /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,
+        "[redacted email]",
+      )
+      .slice(0, 300);
+    throw new Error(
+      `Brevo email request failed with HTTP ${response.status}${
+        details ? `: ${details}` : ""
+      }`,
+    );
+  }
+
+  return { status: response.status, messageId: responseBody?.messageId };
 };
 
 const sendNotification = async (event, createMessage) => {
   try {
-    await sendBrevoEmail(createMessage());
+    const result = await sendBrevoEmail(createMessage());
+    console.info(`[Brevo] ${event} notification accepted`, result);
   } catch (error) {
     console.error(`[Brevo] ${event} notification failed:`, error);
   }
