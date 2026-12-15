@@ -1,21 +1,11 @@
 import { Transaction } from "../model/transactions.model.js";
 import User from "../model/users.model.js";
 import { Book } from "../model/books.model.js";
-
-import nodemailer from "nodemailer";
-import dotenv from "dotenv";
-dotenv.config();
-
-// ================================================================
-// 📧 FIXED — Gmail App Password Working on Render
-// ================================================================
-// const transporter = nodemailer.createTransport({
-//   service: "gmail",
-//   auth: {
-//     user: process.env.EMAIL_USER,
-//     pass: process.env.EMAIL_PASS,
-//   },
-// });
+import {
+  sendBorrowedBookEmail,
+  sendPurchasedBookEmail,
+  sendReturnedBookEmail,
+} from "../utils/brevoEmail.js";
 
 // ================================================================
 // 📘 Borrow Book Controller
@@ -64,32 +54,20 @@ const borrowBook = async (req, res) => {
         populate: { path: "author", select: "fullname" },
       });
 
-    // 📧 Send Borrow Email
-    // await transporter.sendMail({
-    //   from: `"Libraverse" <${process.env.EMAIL_USER}>`,
-    //   to: user.email,
-    //   subject: `You Borrowed "${book.name}"`,
-    //   html: `
-    //     <div style="font-family:Arial,sans-serif;line-height:1.6;color:#333;">
-    //       <h2 style="color:#2563eb;">Hello ${user.fullname},</h2>
-    //       <p>You have successfully borrowed <strong>${book.name}</strong> by ${
-    //     book.author.fullname
-    //   }.</p>
-    //       <p><strong>Issued On:</strong> ${issuedAt.toDateString()}<br/>
-    //          <strong>Return By:</strong> ${returnAt.toDateString()}</p>
-    //       <p>Happy reading! Remember to return the book on time 😊</p>
-    //       <br/>
-    //       <p>– Team <strong>Libraverse.</strong></p>
-    //     </div>
-    //   `,
-    // });
+    await sendBorrowedBookEmail({
+      to: req.user.email,
+      name: req.user.fullname,
+      bookTitle: book.name,
+      borrowedAt: issuedAt,
+      returnAt,
+    });
 
     res.status(201).json({
       message: "Book borrowed successfully 📚",
       transaction: populated,
     });
   } catch (error) {
-    console.log("Borrow mail error ❌:", error);
+    console.error("Error processing borrow:", error);
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -119,35 +97,25 @@ const returnBook = async (req, res) => {
       await book.save();
     }
 
-    // 📧 Send Return Email
-    // await transporter.sendMail({
-    //   from: `"Libraverse" <${process.env.EMAIL_USER}>`,
-    //   to: transaction.user_id.email,
-    //   subject: `Book Returned: "${book.name}"`,
-    //   html: `
-    //     <div style="font-family:Arial,sans-serif;line-height:1.6;color:#333;">
-    //       <h2 style="color:#15803d;">Hi ${transaction.user_id.fullname},</h2>
-    //       <p>Thank you for returning <strong>${book.name}</strong>.</p>
-    //       <p><strong>Returned On:</strong> ${transaction.returnedAt.toDateString()}</p>
-    //       <p>We hope you enjoyed reading. Feel free to borrow again anytime!</p>
-    //       <br/>
-    //       <p>– Team <strong>Libraverse.</strong></p>
-    //     </div>
-    //   `,
-    // });
+    await sendReturnedBookEmail({
+      to: req.user.email,
+      name: req.user.fullname,
+      bookTitle: transaction.book_id.name,
+      returnedAt: transaction.returnedAt,
+    });
 
     res.status(200).json({
       message: "Book returned successfully ✅",
       transaction,
     });
   } catch (error) {
-    console.error("Return mail error ❌:", error);
+    console.error("Error processing return:", error);
     res.status(500).json({ message: "Server error" });
   }
 };
 
 // ================================================================
-// 💰 Buy Book Controller (no email here)
+// 💰 Direct purchase controller
 // ================================================================
 const buyBook = async (req, res) => {
   try {
@@ -169,6 +137,15 @@ const buyBook = async (req, res) => {
       book.availableCopies -= 1;
       await book.save();
     }
+
+    await sendPurchasedBookEmail({
+      to: req.user.email,
+      name: req.user.fullname,
+      bookTitle: book.name,
+      purchasedAt: new Date(),
+      amount: book.price,
+      currency: "INR",
+    });
 
     res.status(200).json({
       message: `Book purchased successfully ✅`,

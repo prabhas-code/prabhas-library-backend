@@ -23,7 +23,7 @@ app.use(
   cors({
     origin: frontendUrl,
     credentials: true,
-  })
+  }),
 );
 
 // ================================================================
@@ -34,12 +34,14 @@ import { bookRouter } from "../routes/book.routes.js";
 import { transactionRouter } from "../routes/transaction.routes.js";
 import paymentRouter from "../routes/payment.routes.js";
 import aiRouter from "../routes/ai.routes.js";
+import chatRouter from "../routes/chat.routes.js";
 
 app.use("/", userRouter);
 app.use("/", bookRouter);
 app.use("/", transactionRouter);
 app.use("/", paymentRouter);
 app.use("/ai", aiRouter);
+app.use("/", chatRouter);
 
 // ================================================================
 // Start Server

@@ -3,6 +3,7 @@ import { razorpay } from "../utils/razorpay.js";
 import User from "../model/users.model.js";
 import { Book } from "../model/books.model.js";
 import { Payment } from "../model/Payment.model.js";
+import { sendPurchasedBookEmail } from "../utils/brevoEmail.js";
 
 // ✅ Create a Razorpay order
 export const createOrder = async (req, res) => {
@@ -111,7 +112,7 @@ export const verifyPayment = async (req, res) => {
     }
 
     // ✅ Record payment in DB
-    await Payment.create({
+    const payment = await Payment.create({
       user: user_id,
       author: author._id,
       book: book._id,
@@ -120,6 +121,17 @@ export const verifyPayment = async (req, res) => {
       paymentId: razorpay_payment_id,
       orderId: razorpay_order_id,
       status: "paid",
+    });
+
+    await sendPurchasedBookEmail({
+      to: req.user.email,
+      name: req.user.fullname,
+      bookTitle: book.name,
+      purchasedAt: payment.createdAt,
+      amount: payment.amount,
+      currency: payment.currency,
+      orderId: payment.orderId,
+      paymentId: payment.paymentId,
     });
 
     res.status(200).json({

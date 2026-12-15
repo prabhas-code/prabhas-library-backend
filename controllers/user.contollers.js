@@ -27,7 +27,7 @@ const register = async (req, res) => {
     let profilephotoUrl = null;
     if (req.file?.path) {
       const response = await uploadOnCloudinary(req.file.path);
-      console.log(response);
+      // console.log(response);
       profilephotoUrl = response?.url;
     }
 
@@ -61,7 +61,7 @@ const register = async (req, res) => {
     res.cookie("AccessToken", accessToken, options);
     res.cookie("RefreshToken", refreshToken, options);
 
-    console.log("response ", newUser);
+    // console.log("response ", newUser);
 
     res.status(200).json({
       message: "User registered successfully",
@@ -87,21 +87,29 @@ const register = async (req, res) => {
 const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
+
     const user = await User.findOne({ email });
+
     if (!user) {
-      return res
-        .status(404)
-        .json({ message: "User not found please register" });
+      return res.status(404).json({
+        message: "User not found please register",
+      });
     }
+
     const isMatch = await bcrypt.compare(password, user.password);
+
     if (!isMatch) {
-      return res.status(401).json({ message: "Invalid Username or Password" });
+      return res.status(401).json({
+        message: "Invalid Username or Password",
+      });
     }
 
     const accessToken = generateAccessToken(user._id);
     const refreshToken = generateRefreshToken(user._id);
+
     user.Refreshtoken = refreshToken;
     await user.save();
+
     const options = {
       httpOnly: true,
       secure: true,
@@ -111,9 +119,13 @@ const loginUser = async (req, res) => {
 
     res.cookie("AccessToken", accessToken, options);
     res.cookie("RefreshToken", refreshToken, options);
-    const userData = await User.findOne({ email }).select(
-      "-password -Refreshtoken "
-    );
+
+    const userData = user.toObject();
+    delete userData.password;
+    delete userData.Refreshtoken;
+    delete userData.resetpasswordOTP;
+    delete userData.resetpasswordOTPexpiry;
+
     res.status(201).json({
       message: "login successfully",
       userData,
@@ -122,7 +134,7 @@ const loginUser = async (req, res) => {
     });
   } catch (error) {
     console.log(error);
-    res.status(404).json({ error: error.message });
+    res.status(500).json({ error: error.message });
   }
 };
 
@@ -137,7 +149,7 @@ const refreshAccessToken = async (req, res) => {
     }
 
     const user = await User.findOne({ Refreshtoken: incomingToken });
-    console.log(user);
+    // console.log(user);
     if (!user) {
       return res.status(401).json({ message: "Invalid token" });
     }
@@ -149,8 +161,9 @@ const refreshAccessToken = async (req, res) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: 24 * 1 * 60 * 1000,
     };
+
     res.cookie("AccessToken", accessToken, options);
     res.cookie("RefreshToken", refreshToken, options);
     res
@@ -198,7 +211,7 @@ const getAllUsers = async (req, res) => {
 const getUserById = async (req, res) => {
   try {
     const user = await User.findById(req.params.id).select(
-      "-password -Refreshtoken"
+      "-password -Refreshtoken",
     );
     if (!user) {
       return res.status(400).json("User not found");
@@ -230,6 +243,8 @@ const updateUser = async (req, res) => {
       // Update the profilephoto field in the updateData object
       updateData.profilephoto = response.url;
     }
+
+    console.log("updatedData", updateData);
 
     const updatedUser = await User.findByIdAndUpdate(id, updateData, {
       new: true,
@@ -297,7 +312,7 @@ const getAllBooks = async (req, res) => {
     const totalPages = Math.ceil(totalBooks / limit);
     const hasMore = page < totalPages; // ✅ Easy flag for frontend
 
-    console.log("books", books);
+    // console.log("books", books);
 
     res.status(200).json({
       message: "Books fetched successfully 📚",

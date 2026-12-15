@@ -42,7 +42,7 @@ const BookSchema = mongoose.Schema(
       type: Date,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export const Book = mongoose.model("Book", BookSchema);
